@@ -15,6 +15,33 @@ class TramitePermissionsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_manage_module_lists_all_staff_including_the_signed_in_user_as_responsibles(): void
+    {
+        User::factory()->count(9)->create([
+            'name' => 'Administrador',
+            'role' => 'admin',
+        ]);
+        $operator = User::factory()->create([
+            'name' => 'Usuario Actual',
+            'role' => 'operator',
+            'is_active' => true,
+        ]);
+        $master = User::factory()->create(['role' => 'master_admin']);
+        $client = User::factory()->create(['role' => 'client']);
+
+        $this->actingAs($operator, 'sanctum');
+        ModuleAccess::syncUser($operator, [ModuleAccess::TRAMITES_MANAGE => false]);
+        $this->getJson('/api/v1/tramites/responsibles')->assertForbidden();
+
+        ModuleAccess::syncUser($operator, [ModuleAccess::TRAMITES_MANAGE => true]);
+        $this->getJson('/api/v1/tramites/responsibles')
+            ->assertOk()
+            ->assertJsonCount(11)
+            ->assertJsonFragment(['id' => $operator->id, 'name' => $operator->name, 'role' => 'operator'])
+            ->assertJsonFragment(['id' => $master->id, 'name' => $master->name, 'role' => 'master_admin'])
+            ->assertJsonMissing(['id' => $client->id]);
+    }
+
     public function test_admin_with_tramites_manage_permission_can_create_and_delete_tramites(): void
     {
         /** @var User $admin */

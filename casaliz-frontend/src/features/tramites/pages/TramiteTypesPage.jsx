@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Save, Layers, ListChecks, Search, Trash2 } from 'lucide-react';
 import { tramitesApi } from '../../../shared/utils/api';
 import { normalizeSentence, toTitleCase } from '../../../shared/utils/formNormalization';
@@ -9,6 +9,11 @@ import AdminPanelBackButton from '../../../shared/components/AdminPanelBackButto
 const emptyPhase = (order = 1) => ({ name: '', order, description: '', subphases: [] });
 const emptySubphase = (order = 1) => ({ name: '', order, description: '' });
 const TYPES_PER_PAGE = 6;
+
+const phaseSummary = (phases = []) => {
+  const subphaseCount = phases.reduce((total, phase) => total + (phase.subphases?.length ?? 0), 0);
+  return `${phases.length} ${phases.length === 1 ? 'fase' : 'fases'} · ${subphaseCount} ${subphaseCount === 1 ? 'subfase' : 'subfases'}`;
+};
 
 const TramiteTypesPage = () => {
   const { user } = useAuthStore();
@@ -22,6 +27,7 @@ const TramiteTypesPage = () => {
   const [editingId, setEditingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const formRef = useRef(null);
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -155,6 +161,7 @@ const TramiteTypesPage = () => {
             })) || [],
         })) || [emptyPhase()],
     });
+    formRef.current?.scrollIntoView({ block: 'start' });
   };
 
   const handleDeleteType = async (type) => {
@@ -246,18 +253,39 @@ const TramiteTypesPage = () => {
           <AdminPanelBackButton />
         </div>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <div className="rounded-2xl border border-[#ebe7df] bg-white p-6 shadow-lg lg:col-span-2">
-          <div className="mb-6 flex items-center gap-3">
-            <Layers className="h-6 w-6 text-[#e15f0b]" />
-            <div>
-              <h1 className="text-2xl font-black text-[#233274]">
-                {editingId ? 'Editar tipo de tramite' : 'Crear tipo de tramite'}
-              </h1>
-              <p className="text-sm text-[#9a98a0]">Define fases y subfases reutilizables.</p>
+        <div className="min-w-0 rounded-2xl border border-[#ebe7df] bg-white p-6 shadow-lg lg:col-span-2">
+          <form ref={formRef} onSubmit={handleSubmit} className="scroll-mt-20 space-y-4">
+            <div className="sticky top-20 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[#ebe7df] bg-white py-3">
+              <div className="flex items-center gap-3">
+                <Layers className="h-6 w-6 shrink-0 text-[#e15f0b]" />
+                <div>
+                  <h1 className="text-xl font-black text-[#233274]">
+                    {editingId ? 'Editar tipo de trámite' : 'Crear tipo de trámite'}
+                  </h1>
+                  <p className="text-sm text-[#9a98a0]" role="status">{phaseSummary(form.phases)}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-primary px-4 py-2 font-bold text-[#233274] shadow-md transition hover:shadow-lg disabled:opacity-60"
+                  disabled={saving}
+                >
+                  <Save className="h-4 w-4" />
+                  {saving ? 'Guardando…' : 'Guardar'}
+                </button>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    disabled={saving}
+                    className="rounded-lg border border-[#e15f0b] px-3 py-2 font-semibold text-[#e15f0b] transition hover:bg-[#fff3e6] disabled:opacity-60"
+                  >
+                    Cancelar edición
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className={labelClass}>Codigo generado</label>
@@ -373,11 +401,11 @@ const TramiteTypesPage = () => {
                     </div>
                   </div>
 
-                  <div className="mt-4">
-                    <div className="mb-2 flex items-center justify-between">
+                  <div className="@container mt-4">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-sm font-semibold text-[#233274]">
                         <ListChecks className="h-4 w-4 text-[#e15f0b]" />
-                        Subfases
+                        Subfases ({phase.subphases.length})
                       </div>
                       <button
                         type="button"
@@ -390,31 +418,31 @@ const TramiteTypesPage = () => {
 
                     <div className="space-y-2">
                       {phase.subphases.map((subphase, subIndex) => (
-	                        <div
-	                          key={subIndex}
-	                          className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(220px,1fr)_80px_minmax(260px,1.2fr)_120px] md:items-start"
-	                        >
+                        <div
+                          key={subIndex}
+                          className="grid grid-cols-[minmax(0,1fr)_3rem] items-start gap-2 @min-[34rem]:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1.2fr)_auto]"
+                        >
                           <input
                             value={subphase.name}
                             onChange={(e) => handleSubphaseChange(idx, subIndex, 'name', e.target.value)}
                             onBlur={() => handleSubphaseChange(idx, subIndex, 'name', toTitleCase(subphase.name))}
                             placeholder="Ej: Validacion de planos"
-                            className={inputClass}
+                            className={`${inputClass} min-w-0`}
                           />
-	                          <div className="rounded-xl border border-[#ebe7df] bg-[#f8f5ef] px-4 py-2 font-semibold text-[#233274]">
-	                            {subIndex + 1}
-	                          </div>
+                          <div className="rounded-xl border border-[#ebe7df] bg-[#f8f5ef] py-2 text-center font-semibold text-[#233274]">
+                            {subIndex + 1}
+                          </div>
                           <textarea
                             value={subphase.description}
                             onChange={(e) => handleSubphaseChange(idx, subIndex, 'description', e.target.value)}
                             onBlur={() => handleSubphaseChange(idx, subIndex, 'description', normalizeSentence(subphase.description))}
                             placeholder="Descripcion opcional"
-	                            className={`${inputClass} min-h-[44px] resize-y`}
-	                          />
-	                          <button
-	                            type="button"
-	                            onClick={() => removeSubphase(idx, subIndex)}
-	                            className="inline-flex h-[44px] items-center justify-center gap-2 rounded-xl border border-red-200 px-3 py-2 font-semibold text-red-600 transition hover:bg-red-50"
+                            className={`${inputClass} col-span-2 min-h-[44px] min-w-0 resize-y @min-[34rem]:col-span-1`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeSubphase(idx, subIndex)}
+                            className="col-span-2 inline-flex h-[44px] items-center justify-center gap-2 justify-self-end rounded-xl border border-red-200 px-3 py-2 font-semibold text-red-600 transition hover:bg-red-50 @min-[34rem]:col-span-1"
                             title="Eliminar subfase"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -428,37 +456,20 @@ const TramiteTypesPage = () => {
               ))}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={addPhase}
-                className="order-last ml-auto inline-flex items-center gap-2 rounded-xl bg-[#233274] px-4 py-3 font-semibold text-white transition hover:bg-[#1b285c]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#233274] px-4 py-3 font-semibold text-white transition hover:bg-[#1b285c]"
               >
                 <Plus className="h-4 w-4" />
                 Añadir fase
               </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-primary px-6 py-3 font-bold text-[#233274] shadow-md transition hover:shadow-lg"
-                disabled={saving}
-              >
-                <Save className="h-4 w-4" />
-                {saving ? 'Guardando...' : 'Guardar'}
-              </button>
-              {editingId && (
-                <button
-                  type="button"
-                  className="rounded-lg border border-[#e15f0b] px-3 py-2 font-semibold text-[#e15f0b] transition hover:bg-[#fff3e6]"
-                  onClick={resetForm}
-                >
-                  Cancelar edicion
-                </button>
-              )}
             </div>
           </form>
         </div>
 
-        <div className="rounded-2xl border border-[#ebe7df] bg-white p-6 shadow-lg">
+        <div className="min-w-0 rounded-2xl border border-[#ebe7df] bg-white p-6 shadow-lg">
           <div className="mb-4 space-y-3">
             <div className="flex items-center gap-2">
               <ListChecks className="h-5 w-5 text-[#e15f0b]" />
@@ -494,7 +505,7 @@ const TramiteTypesPage = () => {
                     <div>
                       <p className="text-xs font-semibold text-[#e15f0b]">{type.code}</p>
                       <p className="text-lg font-bold text-[#233274]">{type.name}</p>
-                      <p className="text-sm text-[#9a98a0]">{type.phases?.length || 0} fases</p>
+                      <p className="text-sm text-[#9a98a0]">{phaseSummary(type.phases ?? [])}</p>
                     </div>
                     <span
                       className={`rounded-full px-3 py-1 text-xs ${

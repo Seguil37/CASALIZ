@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
+    private const STAFF_ROLES = ['admin', 'master_admin', 'operator'];
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', User::class);
@@ -21,7 +23,7 @@ class UserController extends Controller
         $search = trim((string) $request->query('search', ''));
         $matchingRoles = $this->matchingRolesForSearch($search);
 
-        $users = User::whereIn('role', ['admin', 'master_admin', 'operator'])
+        $users = User::whereIn('role', self::STAFF_ROLES)
             ->when($search !== '', function ($query) use ($search, $matchingRoles) {
                 $query->where(function ($innerQuery) use ($search, $matchingRoles) {
                     $innerQuery
@@ -37,6 +39,17 @@ class UserController extends Controller
             ->orderBy('name')
             ->paginate(8)
             ->withQueryString();
+
+        return response()->json($users);
+    }
+
+    public function tramiteResponsibles()
+    {
+        $users = User::whereIn('role', self::STAFF_ROLES)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->toBase()
+            ->get(['id', 'name', 'role']);
 
         return response()->json($users);
     }

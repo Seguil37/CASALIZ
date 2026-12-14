@@ -82,17 +82,12 @@ const TramiteTasksPage = () => {
 
     try {
       const promises = [tramitesApi.show(id), tramitesApi.listTasks(id)];
-      if (canViewStaff) promises.push(adminUsersApi.list());
+      if (canViewStaff) promises.push(adminUsersApi.listAll());
 
-      const [tramiteRes, tasksRes, staffRes] = await Promise.all(promises);
+      const [tramiteRes, tasksRes, staffUsers = []] = await Promise.all(promises);
       setTramite(tramiteRes.data);
       setTasks(tasksRes.data);
-
-      if (canViewStaff && staffRes) {
-        setStaff(staffRes.data?.data || staffRes.data || []);
-      } else {
-        setStaff([]);
-      }
+      setStaff(staffUsers);
     } catch (requestError) {
       console.error(requestError);
       const status = requestError.response?.status;
@@ -305,7 +300,7 @@ const TramiteTasksPage = () => {
                       <option value="">Sin asignar</option>
                       {staff.map((item) => (
                         <option key={item.id} value={item.id}>
-                          {item.name} ({item.role})
+                          {item.name} ({item.role}){item.id === user?.id ? ' · Tú' : ''}
                         </option>
                       ))}
                     </select>
@@ -668,7 +663,7 @@ const TaskCard = ({
               <option value="">Sin asignar</option>
               {staff.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name} ({item.role})
+                  {item.name} ({item.role}){item.id === userId ? ' · Tú' : ''}
                 </option>
               ))}
             </select>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Building2, ChevronLeft, ChevronRight, ClipboardList, Loader2, MapPin, Plus, Search, UserCircle } from 'lucide-react';
 import { tramitesApi, adminUsersApi } from '../../../shared/utils/api';
 import { normalizeSentence, toTitleCase } from '../../../shared/utils/formNormalization';
-import { MODULES, canAccessModule, isStaff } from '../../../shared/constants/roles';
+import { MODULES, canAccessModule } from '../../../shared/constants/roles';
 import useAuthStore from '../../../store/authStore';
 import AdminPanelBackButton from '../../../shared/components/AdminPanelBackButton';
 
@@ -121,7 +121,7 @@ const TramitesByClientPage = () => {
       ];
       const shouldLoadUsers = canManageTramites;
 
-      if (shouldLoadUsers) promises.push(adminUsersApi.list(), adminUsersApi.clients());
+      if (shouldLoadUsers) promises.push(tramitesApi.listResponsibles(), adminUsersApi.clients());
 
       const [typesRes, tramitesRes, usersRes, clientsRes] = await Promise.all(promises);
 
@@ -133,7 +133,7 @@ const TramitesByClientPage = () => {
       });
 
       if (shouldLoadUsers && usersRes) {
-        setResponsables((usersRes.data?.data || usersRes.data || []).filter((item) => isStaff(item.role)));
+        setResponsables(usersRes.data);
         setClients(clientsRes?.data || []);
       } else {
         setResponsables([]);
@@ -426,7 +426,7 @@ const TramitesByClientPage = () => {
                   <option value="">Selecciona un responsable</option>
                   {responsables.map((responsable) => (
                     <option key={responsable.id} value={responsable.id}>
-                      {responsable.name} ({responsable.role})
+                      {responsable.name} ({responsable.role}){responsable.id === user?.id ? ' · Tú' : ''}
                     </option>
                   ))}
                 </select>
@@ -779,7 +779,7 @@ const TramitesByClientPage = () => {
                   <option value="">Sin responsable</option>
                   {responsables.map((responsable) => (
                     <option key={responsable.id} value={responsable.id}>
-                      {responsable.name} ({responsable.role})
+                      {responsable.name} ({responsable.role}){responsable.id === user?.id ? ' · Tú' : ''}
                     </option>
                   ))}
                 </select>

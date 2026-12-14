@@ -133,9 +133,23 @@ export const notificationsApi = {
         api.put("/notifications/preferences", { preferences }),
 };
 
+const listUsers = (page = 1, search = "") =>
+    api.get("/users", { params: { page, search } });
+
 export const adminUsersApi = {
-    list: (page = 1, search = "") =>
-        api.get("/users", { params: { page, search } }),
+    list: listUsers,
+    listAll: async () => {
+        const { data: firstPage } = await listUsers();
+        if (Array.isArray(firstPage)) return firstPage;
+
+        const users = [...firstPage.data];
+        for (let page = 2; page <= firstPage.last_page; page += 1) {
+            const { data } = await listUsers(page);
+            users.push(...data.data);
+        }
+
+        return users;
+    },
     clients: (search = "") => api.get("/clients", { params: { search } }),
     create: (data) => api.post("/users", data),
     update: (id, data) => api.put(`/users/${id}`, data),
@@ -173,6 +187,7 @@ export const tramitesApi = {
 
     // Trámites asignados a cliente/proyecto
     list: (params) => api.get("/tramites", { params }),
+    listResponsibles: () => api.get("/tramites/responsibles"),
     create: (data) => api.post("/tramites", data),
     update: (id, data) => api.put(`/tramites/${id}`, data),
     show: (id) => api.get(`/tramites/${id}`),
